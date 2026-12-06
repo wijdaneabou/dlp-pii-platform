@@ -1,0 +1,42 @@
+name: dlp-node-2
+services:
+  elk-02:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION}
+    container_name: elk-02
+    environment:
+      - cluster.name=dlp-cluster
+      - node.name=elk-02
+      - network.host=0.0.0.0
+      - network.publish_host=${NODE2_IP}
+      - discovery.seed_hosts=${NODE1_IP}:9300,${NODE2_IP}:9300
+      - cluster.initial_master_nodes=elk-01,elk-02
+      - xpack.security.enabled=false
+      - xpack.ml.enabled=false
+      - bootstrap.memory_lock=true
+      - ES_JAVA_OPTS=-Xms2g -Xmx2g
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+    ports: ["9200:9200", "9300:9300"]
+    volumes: [es-data-elk-02:/usr/share/elasticsearch/data]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -Eq '\"status\":\"(green|yellow)\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 40
+    networks: [dlp-net]
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:${STACK_VERSION}
+    container_name: kibana
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elk-02:9200
+      - ELASTICSEARCH_REQUESTTIMEOUT=120000
+    depends_on:
+      elk-02: { condition: service_healthy }
+    ports: ["5601:5601"]
+    networks: [dlp-net]
+
+volumes:
+  es-data-elk-02:
+networks:
+  dlp-net:

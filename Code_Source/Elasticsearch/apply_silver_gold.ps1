@@ -1,0 +1,8 @@
+$ES = "http://localhost:9200"
+$silver = '{"settings":{"number_of_shards":2,"number_of_replicas":1},"mappings":{"dynamic":"strict","properties":{"@timestamp":{"type":"date"},"log_id":{"type":"keyword"},"timestamp":{"type":"date"},"app_name":{"type":"keyword"},"environment":{"type":"keyword"},"server_name":{"type":"keyword"},"log_level":{"type":"keyword"},"http_status":{"type":"short"},"response_time_ms":{"type":"integer"},"source_file":{"type":"keyword"},"line_number":{"type":"integer"},"message":{"type":"text"},"language":{"type":"keyword"},"detected_labels":{"type":"keyword"},"detected_count":{"type":"short"},"pii_matches":{"properties":{"label":{"type":"keyword"},"start":{"type":"integer"},"end":{"type":"integer"}}},"truth_labels":{"type":"keyword"}}}}'
+$gold = '{"settings":{"number_of_shards":2,"number_of_replicas":1},"mappings":{"dynamic":"strict","properties":{"@timestamp":{"type":"date"},"log_id":{"type":"keyword"},"timestamp":{"type":"date"},"app_name":{"type":"keyword"},"environment":{"type":"keyword"},"server_name":{"type":"keyword"},"log_level":{"type":"keyword"},"source_file":{"type":"keyword"},"line_number":{"type":"integer"},"language":{"type":"keyword"},"masked_message":{"type":"text"},"detected_labels":{"type":"keyword"},"detected_count":{"type":"short"},"pii_matches":{"properties":{"label":{"type":"keyword"},"start":{"type":"integer"},"end":{"type":"integer"}}},"risk_score":{"type":"integer"},"risk_level":{"type":"keyword"},"alert":{"type":"boolean"}}}}'
+foreach ($n in "silver","gold") {
+  curl.exe -s -X DELETE "$ES/dlp-logs-$n" | Out-Null
+  (Get-Variable $n).Value | curl.exe -s -X PUT "$ES/dlp-logs-$n" -H "Content-Type: application/json" --data-binary "@-"
+  ""
+}

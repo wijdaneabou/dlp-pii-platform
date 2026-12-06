@@ -1,0 +1,70 @@
+name: dlp-node-1
+services:
+  elk-01:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION}
+    container_name: elk-01
+    environment:
+      - cluster.name=dlp-cluster
+      - node.name=elk-01
+      - network.host=0.0.0.0
+      - network.publish_host=${NODE1_IP}
+      - discovery.seed_hosts=${NODE1_IP}:9300,${NODE2_IP}:9300
+      - cluster.initial_master_nodes=elk-01,elk-02
+      - xpack.security.enabled=false
+      - xpack.ml.enabled=false
+      - bootstrap.memory_lock=true
+      - ES_JAVA_OPTS=-Xms2g -Xmx2g
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+    ports: ["9200:9200", "9300:9300"]
+    volumes: [es-data-elk-01:/usr/share/elasticsearch/data]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -Eq '\"status\":\"(green|yellow)\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 40
+    networks: [dlp-net]
+
+  spark-01:
+    image: apache/spark:3.5.8-scala2.12-java17-python3-ubuntu
+    container_name: spark-01
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master --host spark-01
+    ports: ["8080:8080", "7077:7077"]
+    volumes:
+      - ../../Code_Source:/opt/spark/jobs
+      - ../../Datasets:/data
+    networks: [dlp-net]
+
+  spark-01-worker:
+    image: apache/spark:3.5.8-scala2.12-java17-python3-ubuntu
+    container_name: spark-01-worker
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-01:7077
+    environment: [SPARK_WORKER_CORES=2, SPARK_WORKER_MEMORY=2g]
+    depends_on: [spark-01]
+    volumes: ["../../Datasets:/data"]
+    networks: [dlp-net]
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:${STACK_VERSION}
+    container_name: logstash
+    environment:
+      - LS_JAVA_OPTS=-Xms1g -Xmx1g
+      - NODE2_IP=${NODE2_IP}
+      - RUN_ID=${RUN_ID:-manual}
+      - PIPELINE_WORKERS=1
+      - PIPELINE_BATCH_SIZE=250
+      - DEAD_LETTER_QUEUE_ENABLE=true
+      - XPACK_MONITORING_ENABLED=false
+    depends_on:
+      elk-01: { condition: service_healthy }
+    ports: ["9600:9600"]
+    volumes:
+      - ../../Code_Source/Logstash:/usr/share/logstash/pipeline:ro
+      - ../../Datasets/Historical_Data:/data/logs:ro
+      - ../../Preuves/logstash_output:/usr/share/logstash/output
+    networks: [dlp-net]
+
+volumes:
+  es-data-elk-01:
+networks:
+  dlp-net:

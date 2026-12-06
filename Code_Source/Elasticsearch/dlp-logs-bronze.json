@@ -1,0 +1,29 @@
+{
+  "settings": { "number_of_shards": 2, "number_of_replicas": 1 },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "@timestamp": { "type": "date" },
+      "log_id": { "type": "keyword" },
+      "timestamp": { "type": "date" },
+      "app_name": { "type": "keyword" },
+      "environment": { "type": "keyword" },
+      "server_name": { "type": "keyword" },
+      "log_level": { "type": "keyword" },
+      "http_status": { "type": "short" },
+      "response_time_ms": { "type": "integer" },
+      "source_file": { "type": "keyword" },
+      "line_number": { "type": "integer" },
+      "message": { "type": "text", "fields": { "raw": { "type": "keyword", "ignore_above": 2048 } } },
+      "language": { "type": "keyword" },
+      "contains_pii": { "type": "boolean" },
+      "pii_labels": { "type": "keyword" },
+      "pii_count": { "type": "short" },
+      "reference_masked_message": { "type": "text", "index": false },
+      "tags": { "type": "keyword" },
+      "ingest_run_id": { "type": "keyword" },
+      "ingested_at": { "type": "date" },
+      "event": { "properties": { "original": { "type": "text", "index": false } } }
+    }
+  }
+}

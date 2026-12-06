@@ -1,0 +1,40 @@
+# Secrets / config locale
+.env
+**/.env
+
+# Données (lourdes, régénérables avec Data_Generation)
+Datasets/Raw_Source/
+Datasets/Historical_Data/
+Datasets/Streaming_Data/
+Datasets/Silver/
+Datasets/Gold/
+Datasets/Graph_Data/
+
+
+# Volumes Docker / données Elasticsearch
+esdata*/
+data/
+
+# Spark
+checkpoint*/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Scala / sbt
+target/
+project/target/
+.bsp/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Video/
